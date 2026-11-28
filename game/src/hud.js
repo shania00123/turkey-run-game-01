@@ -66,11 +66,16 @@ export function drawHud(ctx, game) {
     ctx.fillText(`COMBO x${game.combo}`, 880, 78);
   }
 
-  ctx.fillStyle = '#f7dc6f';
   ctx.font = 'bold 15px Arial';
-  ctx.fillText('FARMER GAP', 1010, 40);
+  const farmerLabel = game.hidden
+    ? 'FARMER SEARCHING…'
+    : game.farmerGap < 160
+      ? 'FARMER CLOSING IN!'
+      : 'FARMER GAP';
+  ctx.fillStyle = game.hidden ? '#2a9d8f' : game.farmerGap < 160 ? '#e74c3c' : '#f7dc6f';
+  ctx.fillText(farmerLabel, 1010, 40);
   const gapFraction = game.farmerGap / 300;
-  bar(ctx, 1010, 48, 230, 12, gapFraction, gapFraction < 0.25 ? '#e74c3c' : '#f39c12', '#457b9d');
+  bar(ctx, 1010, 48, 230, 12, gapFraction, game.hidden ? '#2a9d8f' : gapFraction < 0.25 ? '#e74c3c' : '#f39c12', '#457b9d');
   ctx.fillStyle = '#f7dc6f';
   ctx.fillText('DASH STAMINA', 1010, 80);
   bar(ctx, 1010, 86, 230, 9, game.turkey.stamina / 100, '#2a9d8f', '#457b9d');
@@ -105,16 +110,17 @@ export function drawTitleScreen(ctx, game) {
   centerText(ctx, 'and dinner is at six. Run five zones to earn your pardon!', 292, '22px Arial', '#d6eaf8');
 
   ctx.textAlign = 'left';
-  ctx.font = 'bold 23px Arial';
+  ctx.font = 'bold 22px Arial';
   ctx.fillStyle = '#ffffff';
   const lines = [
     'SPACE / W / TAP JUMP — jump, press again to flap',
     'S / DOWN — duck under the carving knife',
     'SHIFT / RIGHT — dash to widen the farmer gap',
+    'S in a haystack — hide until the farmer searches',
     'P — pause      M — mute      ENTER — start',
-    'Collect feathers & corn. Dodge fences, ovens & the dog.',
+    'Collect feathers & corn. Dodge the dog!',
   ];
-  lines.forEach((line, i) => ctx.fillText(line, 362, 344 + i * 34));
+  lines.forEach((line, i) => ctx.fillText(line, 362, 334 + i * 30));
 
   ctx.fillStyle = '#2a9d8f';
   roundedRectPath(ctx, 490, 506, 300, 52, 12);
@@ -163,7 +169,7 @@ function drawStats(ctx, game, y) {
 
 export function drawEndScreen(ctx, game) {
   const escaped = game.screen === 'escaped';
-  ctx.globalAlpha = 0.9;
+  ctx.globalAlpha = 1;
   panel(ctx, 290, 120, 700, 470, escaped ? '#14532d' : '#5b1a1a');
   ctx.globalAlpha = 1;
   if (escaped) {

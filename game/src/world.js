@@ -34,6 +34,8 @@ export function createGame(seed) {
     bestCombo: 0,
     lives: 3,
     farmerGap: 250,
+    hidden: false,
+    hideTimer: 0,
     turkey: createTurkey(),
     obstacles: [],
     pickups: [],
@@ -59,6 +61,38 @@ export function startRun(game) {
 
 export function currentZone(game) {
   return zoneAt(game.zoneIndex);
+}
+
+// The farmer's visible state: cornering the turkey when the gap is
+// small, searching when the turkey has just hidden in a haystack, and
+// chasing otherwise. The HUD and the farmer's alert bubble read this.
+export function farmerAlertState(game) {
+  if (game.hideTimer > 0) return 'search';
+  if (game.farmerGap < 160) return 'corner';
+  return 'chase';
+}
+
+// Ducking inside a haystack hides the turkey: the farmer loses the
+// trail, the gap grows back, and each haystack pays a hide bonus once.
+function updateHaystackHide(game, dt) {
+  const turkey = game.turkey;
+  let hiding = false;
+  for (const obstacle of game.obstacles) {
+    if (obstacle.kind !== 'hay') continue;
+    const inHay = Math.abs(obstacle.x - turkey.x) < 72 && turkey.ducking && turkey.grounded;
+    if (!inHay) continue;
+    hiding = true;
+    if (!obstacle.hideScored) {
+      obstacle.hideScored = true;
+      game.score += 40;
+      game.events.push('hide');
+      addFloater(game, turkey.x + 30, turkey.y - 120, 'HIDDEN! +40', '#2a9d8f');
+      burst(game, turkey.x, turkey.y - 30, '#e8c766', 6);
+    }
+  }
+  game.hidden = hiding;
+  if (hiding) game.hideTimer = 1.4;
+  else if (game.hideTimer > 0) game.hideTimer -= dt;
 }
 
 export function scrollSpeed(game) {
@@ -218,7 +252,13 @@ export function updateGame(game, dt, input) {
   game.totalMeters += meters;
   game.score += meters * 2;
 
-  game.farmerGap -= dt * (7 + game.zoneIndex * 2.2);
+  updateHaystackHide(game, dt);
+  if (game.hidden) {
+    game.farmerGap += dt * 55;
+  } else {
+    game.farmerGap -= dt * (7 + game.zoneIndex * 2.2);
+    if (game.farmerGap < 160) game.farmerGap -= dt * 6;
+  }
   if (isDashing(game.turkey)) game.farmerGap += dt * 130;
   game.farmerGap = Math.min(300, game.farmerGap);
   if (game.farmerGap <= 30) applyFarmerCatch(game);
@@ -252,7 +292,8 @@ export function updateGame(game, dt, input) {
         game.events.push('near-miss');
       }
     }
-    if (game.turkey.invulnerable <= 0 && overlaps(box, obstacleBox(obstacle))) {
+    const shelteredByHay = obstacle.kind === 'hay' && game.hidden;
+    if (!shelteredByHay && game.turkey.invulnerable <= 0 && overlaps(box, obstacleBox(obstacle))) {
       applyStumble(game, obstacle);
       if (game.screen !== 'play') return;
     }

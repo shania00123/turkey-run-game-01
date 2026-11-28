@@ -32,19 +32,22 @@ export function stageCoverShot(seed) {
   game.combo = 6;
   game.bestCombo = 9;
   game.lives = 3;
-  game.farmerGap = 165;
-  game.scrollX = 4210;
-  game.turkey.y = GROUND_Y - 128;
+  game.farmerGap = 150;
+  game.scrollX = 4550;
+  game.turkey.y = GROUND_Y - 148;
   game.turkey.grounded = false;
   game.turkey.vy = -260;
   game.turkey.stamina = 72;
-  addObstacle(game, 'oven', 330, 2.1);
-  addObstacle(game, 'dog', 780, 4.2);
-  addObstacle(game, 'fence', 1080, 0.7);
-  addPickup(game, 'feather', 470, GROUND_Y - 210, 1.1);
-  addPickup(game, 'feather', 540, GROUND_Y - 240, 2.0);
-  addPickup(game, 'corn', 920, GROUND_Y - 80, 0.4);
-  game.floaters.push({ x: 430, y: GROUND_Y - 250, text: 'NEAR MISS +15', color: '#2980b9', life: 1 });
+  addObstacle(game, 'oven', 350, 2.1);
+  addObstacle(game, 'knife', 730, 1.4);
+  addObstacle(game, 'hay', 905, 1.9);
+  addObstacle(game, 'dog', 1095, 4.2);
+  addPickup(game, 'feather', 455, GROUND_Y - 285, 1.1);
+  addPickup(game, 'feather', 525, GROUND_Y - 315, 2.0);
+  addPickup(game, 'feather', 595, GROUND_Y - 285, 1.6);
+  addPickup(game, 'corn', 985, GROUND_Y - 90, 0.4);
+  game.floaters.push({ x: 430, y: GROUND_Y - 335, text: 'NEAR MISS +15', color: '#2980b9', life: 1 });
+  game.floaters.push({ x: 175, y: GROUND_Y - 300, text: 'SPOTTED!', color: '#e74c3c', life: 1 });
   return game;
 }
 
@@ -69,8 +72,8 @@ export function stageKitchenShot(seed) {
   game.combo = 4;
   game.bestCombo = 12;
   game.lives = 2;
-  game.farmerGap = 205;
-  game.scrollX = 9100;
+  game.farmerGap = 148;
+  game.scrollX = 9450;
   game.turkey.ducking = true;
   game.turkey.stamina = 48;
   addObstacle(game, 'knife', 300, 0.6);
@@ -78,6 +81,7 @@ export function stageKitchenShot(seed) {
   addObstacle(game, 'knife', 1060, 2.2);
   addPickup(game, 'pardon', 880, GROUND_Y - 200, 1.9);
   addPickup(game, 'feather', 520, GROUND_Y - 70, 0.2);
+  game.floaters.push({ x: 170, y: GROUND_Y - 300, text: 'SPOTTED!', color: '#e74c3c', life: 1 });
   return game;
 }
 
@@ -93,7 +97,7 @@ export function stageEscapedShot(seed) {
   game.bestCombo = 14;
   game.lives = 2;
   game.farmerGap = 285;
-  game.scrollX = 15200;
+  game.scrollX = 14355;
   addObstacle(game, 'fence', 1040, 1.0);
   addPickup(game, 'feather', 820, GROUND_Y - 120, 1.2);
   return game;

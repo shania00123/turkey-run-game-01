@@ -2,7 +2,7 @@
 // Backdrop props are placed by a fixed hash of their index, so a staged
 // screenshot and a played frame at the same scroll offset look the same.
 import { GROUND_Y } from './turkey.js';
-import { currentZone, VIEW_W } from './world.js';
+import { currentZone, farmerAlertState, VIEW_W } from './world.js';
 import { drawFarmer, drawObstacle, drawPickup, drawTurkey, roundedRectPath } from './actors.js';
 
 function hash01(n) {
@@ -14,6 +14,12 @@ function hash01(n) {
 
 function drawSky(ctx, game) {
   const zone = currentZone(game);
+  if (zone.backdrop === 'kitchen') {
+    ctx.fillStyle = zone.skyTop;
+    ctx.fillRect(0, 0, VIEW_W, GROUND_Y);
+    drawKitchenWall(ctx, game);
+    return;
+  }
   ctx.fillStyle = zone.skyTop;
   ctx.fillRect(0, 0, VIEW_W, 300);
   ctx.fillStyle = zone.skyBottom;
@@ -45,15 +51,93 @@ function drawSky(ctx, game) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+
+  drawFallingLeaves(ctx, game);
+  drawBirds(ctx, game);
+}
+
+function drawFallingLeaves(ctx, game) {
+  const leafColors = ['#e67e22', '#c0392b', '#f1c40f', '#d35400'];
+  for (let i = 0; i < 16; i += 1) {
+    const base = i * 173 + hash01(i * 11 + game.zoneIndex * 7) * 120;
+    const x = ((base - game.scrollX * 0.3) % (VIEW_W + 120) + VIEW_W + 120) % (VIEW_W + 120) - 60;
+    const y = 130 + ((hash01(i * 5 + 2) * 300 + game.time * 14 * (0.6 + hash01(i))) % 320);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(hash01(i * 3) * 2.4 + game.time * 0.4);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 9, 5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = leafColors[i % leafColors.length];
+    ctx.globalAlpha = 0.75;
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawBirds(ctx, game) {
+  ctx.strokeStyle = '#5d4037';
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 3; i += 1) {
+    const x = ((i * 420 + 240 - game.scrollX * 0.08) % (VIEW_W + 200) + VIEW_W + 200) % (VIEW_W + 200) - 100;
+    const y = 150 + i * 46 + Math.sin(game.time * 2 + i) * 6;
+    ctx.beginPath();
+    ctx.arc(x - 12, y, 12, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + 12, y, 12, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+  }
+}
+
+function drawKitchenWall(ctx, game) {
+  ctx.fillStyle = '#e6cfa3';
+  ctx.fillRect(0, 300, VIEW_W, GROUND_Y - 300);
+  ctx.fillStyle = '#c8a165';
+  ctx.fillRect(0, 300, VIEW_W, 8);
+  const offset = game.scrollX * 0.2;
+  for (let i = 0; i < 5; i += 1) {
+    const x = ((i * 340 - offset) % (VIEW_W + 340) + VIEW_W + 340) % (VIEW_W + 340) - 170;
+    ctx.fillStyle = '#fdf6e3';
+    ctx.fillRect(x, 150, 150, 110);
+    ctx.strokeStyle = '#8a6d3b';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.rect(x, 150, 150, 110);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + 75, 150);
+    ctx.lineTo(x + 75, 260);
+    ctx.moveTo(x, 205);
+    ctx.lineTo(x + 150, 205);
+    ctx.stroke();
+    ctx.fillStyle = '#f7dc6f';
+    ctx.beginPath();
+    ctx.ellipse(x + 112, 182, 17, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function drawHills(ctx, game) {
   const zone = currentZone(game);
+  if (zone.backdrop === 'kitchen') return;
+  ctx.globalAlpha = 0.5;
   ctx.fillStyle = zone.hill;
   ctx.beginPath();
   ctx.moveTo(0, GROUND_Y);
   for (let x = 0; x <= VIEW_W; x += 80) {
-    const y = 470 + Math.sin((x + game.scrollX * 0.25) * 0.006) * 46;
+    const y = 415 + Math.sin((x + game.scrollX * 0.16) * 0.005 + 2) * 40;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(VIEW_W, GROUND_Y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = zone.hill;
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  for (let x = 0; x <= VIEW_W; x += 80) {
+    const y = 478 + Math.sin((x + game.scrollX * 0.25) * 0.006) * 42;
     ctx.lineTo(x, y);
   }
   ctx.lineTo(VIEW_W, GROUND_Y);
@@ -126,27 +210,75 @@ function drawPumpkin(ctx, x, scale) {
   ctx.restore();
 }
 
+function drawAutumnTree(ctx, x, scale) {
+  ctx.save();
+  ctx.translate(x, GROUND_Y);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = '#6e4420';
+  ctx.fillRect(-7, -120, 14, 120);
+  ctx.strokeStyle = '#6e4420';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(0, -110);
+  ctx.lineTo(-34, -150);
+  ctx.moveTo(0, -118);
+  ctx.lineTo(30, -158);
+  ctx.stroke();
+  const canopy = [
+    [0, -185, 52, '#d35400'],
+    [-42, -158, 36, '#e67e22'],
+    [42, -160, 38, '#c0392b'],
+    [-14, -205, 34, '#f39c12'],
+    [22, -198, 30, '#e67e22'],
+  ];
+  for (const [cx, cy, r, color] of canopy) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r, r * 0.82, 0, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawKitchenProp(ctx, x) {
   ctx.save();
   ctx.translate(x, GROUND_Y);
-  ctx.fillStyle = '#aeb6bf';
-  ctx.fillRect(-70, -210, 140, 210);
-  ctx.fillStyle = '#85929e';
-  for (let row = 0; row < 5; row += 1) ctx.fillRect(-70, -210 + row * 42, 140, 4);
-  ctx.fillStyle = '#5d6d7e';
-  ctx.fillRect(-46, -120, 92, 120);
+  ctx.fillStyle = '#a9713f';
+  ctx.fillRect(-78, -96, 156, 96);
+  ctx.fillStyle = '#8d5a2b';
+  ctx.fillRect(-78, -96, 156, 12);
+  ctx.fillRect(-6, -84, 4, 84);
+  ctx.fillStyle = '#f7dc6f';
   ctx.beginPath();
-  ctx.ellipse(0, -170, 22, 22, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#f2f3f4';
+  ctx.ellipse(-40, -48, 5, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(40, -48, 5, 5, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#2c3e50';
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#5d4037';
+  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(0, -170);
-  ctx.lineTo(0, -184);
-  ctx.moveTo(0, -170);
-  ctx.lineTo(11, -164);
+  ctx.moveTo(-70, -196);
+  ctx.lineTo(70, -196);
   ctx.stroke();
+  for (const px of [-44, 0, 44]) {
+    ctx.strokeStyle = '#5d4037';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(px, -196);
+    ctx.lineTo(px, -178);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(px, -158, 20, 20, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#95a5a6';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(px, -158, 12, 12, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#bdc3c7';
+    ctx.fill();
+  }
+  ctx.fillStyle = '#e67e22';
+  ctx.fillRect(-58, -140, 22, 30);
+  ctx.fillStyle = '#c0392b';
+  ctx.fillRect(38, -136, 18, 26);
   ctx.restore();
 }
 
@@ -178,9 +310,10 @@ function drawBackdrop(ctx, game) {
       drawCornStalk(ctx, x + 90, 190);
       drawCornStalk(ctx, x + 180, 140);
     } else if (zone.backdrop === 'pumpkins') {
-      drawPumpkin(ctx, x, 1.2);
-      drawPumpkin(ctx, x + 130, 0.8);
-      drawPumpkin(ctx, x + 230, 1.5);
+      drawAutumnTree(ctx, x + 40, 1.15);
+      drawPumpkin(ctx, x + 150, 1.2);
+      drawPumpkin(ctx, x + 235, 0.8);
+      drawPumpkin(ctx, x + 300, 1.5);
     } else if (zone.backdrop === 'kitchen') drawKitchenProp(ctx, x);
     else if (i % 2 === 0) {
       drawFreedomSign(ctx, x + 60);
@@ -196,6 +329,16 @@ function drawGround(ctx, game) {
   const zone = currentZone(game);
   ctx.fillStyle = zone.ground;
   ctx.fillRect(0, GROUND_Y, VIEW_W, 120);
+  if (zone.backdrop === 'kitchen') {
+    const tile = 64;
+    const tileOffset = game.scrollX % (tile * 2);
+    ctx.fillStyle = '#e6cfa3';
+    for (let row = 0; row < 2; row += 1) {
+      for (let x = -tileOffset + (row % 2) * tile; x < VIEW_W; x += tile * 2) {
+        ctx.fillRect(x, GROUND_Y + 12 + row * 52, tile, 48);
+      }
+    }
+  }
   ctx.fillStyle = zone.groundDark;
   ctx.fillRect(0, GROUND_Y, VIEW_W, 10);
   ctx.fillStyle = zone.groundDark;
@@ -227,8 +370,17 @@ export function drawScene(ctx, game) {
   for (const obstacle of game.obstacles) drawObstacle(ctx, obstacle, game.time);
 
   const farmerX = Math.max(40, game.turkey.x - game.farmerGap);
-  drawFarmer(ctx, farmerX, game.turkey.runPhase * 0.9, game.time);
+  drawFarmer(ctx, farmerX, game.turkey.runPhase * 0.9, game.time, farmerAlertState(game));
   drawTurkey(ctx, game.turkey, game.time);
+  if (game.hidden) {
+    for (const obstacle of game.obstacles) {
+      if (obstacle.kind === 'hay' && Math.abs(obstacle.x - game.turkey.x) < 72) {
+        ctx.globalAlpha = 0.94;
+        drawObstacle(ctx, obstacle, game.time);
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
 
   for (const particle of game.particles) {
     ctx.globalAlpha = Math.max(0, Math.min(1, particle.life * 1.6));

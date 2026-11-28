@@ -33,17 +33,19 @@ export function drawTurkey(ctx, turkey, time) {
   const blink = turkey.invulnerable > 0 && Math.floor(time * 14) % 2 === 0;
   ctx.save();
   ctx.translate(turkey.x, bodyY);
+  ctx.scale(1.32, 1.32);
   if (blink) ctx.globalAlpha = 0.45;
   if (turkey.stumbleTime > 0) ctx.rotate(-0.18);
 
   const legSwing = Math.sin(turkey.runPhase) * 14;
+  const legReach = (turkey.y - bodyY - 2) / 1.32;
   ctx.strokeStyle = '#e67e22';
   ctx.lineWidth = 5;
   ctx.beginPath();
   ctx.moveTo(-6, 24);
-  ctx.lineTo(-6 + legSwing, turkey.y - bodyY - 2);
+  ctx.lineTo(-6 + legSwing, legReach);
   ctx.moveTo(12, 24);
-  ctx.lineTo(12 - legSwing, turkey.y - bodyY - 2);
+  ctx.lineTo(12 - legSwing, legReach);
   ctx.stroke();
 
   const tailColors = ['#c0392b', '#e67e22', '#f1c40f', '#e67e22', '#c0392b'];
@@ -91,10 +93,30 @@ export function drawTurkey(ctx, turkey, time) {
   ctx.restore();
 }
 
-export function drawFarmer(ctx, x, runPhase, time) {
+export function drawFarmerAlertBubble(ctx, alert) {
+  if (alert === 'chase') return;
+  ctx.save();
+  ctx.translate(26, -196);
+  circle(ctx, 0, 0, 17, alert === 'corner' ? '#e74c3c' : '#ffffff');
+  ctx.beginPath();
+  ctx.moveTo(-6, 13);
+  ctx.lineTo(-13, 26);
+  ctx.lineTo(4, 15);
+  ctx.closePath();
+  ctx.fillStyle = alert === 'corner' ? '#e74c3c' : '#ffffff';
+  ctx.fill();
+  ctx.fillStyle = alert === 'corner' ? '#ffffff' : '#2a9d8f';
+  ctx.font = 'bold 24px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(alert === 'corner' ? '!' : '?', 0, 8);
+  ctx.restore();
+}
+
+export function drawFarmer(ctx, x, runPhase, time, alert) {
   const y = GROUND_Y;
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(1.28, 1.28);
   const swing = Math.sin(runPhase) * 16;
   ctx.strokeStyle = '#34495e';
   ctx.lineWidth = 9;
@@ -142,6 +164,7 @@ export function drawFarmer(ctx, x, runPhase, time) {
     ctx.lineTo(120, -126 + netBob + i * 12);
     ctx.stroke();
   }
+  drawFarmerAlertBubble(ctx, alert || 'chase');
   ctx.restore();
 }
 
@@ -205,12 +228,22 @@ function drawHay(ctx, obstacle) {
   ctx.moveTo(30, -46);
   ctx.lineTo(20, -8);
   ctx.stroke();
+  ctx.fillStyle = '#7d5a29';
+  ctx.fillRect(-3, -86, 6, 34);
+  ctx.fillStyle = '#2a9d8f';
+  roundedRectPath(ctx, -30, -108, 60, 24, 5);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 14px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('HIDE', 0, -91);
   ctx.restore();
 }
 
 function drawOven(ctx, obstacle, time) {
   ctx.save();
   ctx.translate(obstacle.x, GROUND_Y);
+  ctx.scale(1.14, 1.14);
   ctx.fillStyle = '#4a4a52';
   roundedRectPath(ctx, -58, -100, 116, 100, 10);
   ctx.fill();
@@ -250,11 +283,11 @@ function drawKnife(ctx, obstacle, time) {
   roundedRectPath(ctx, -7, 0, 14, 34, 5);
   ctx.fill();
   ctx.beginPath();
-  ctx.moveTo(-11, 34);
-  ctx.lineTo(11, 34);
-  ctx.lineTo(7, 106);
-  ctx.lineTo(0, 126);
-  ctx.lineTo(-7, 106);
+  ctx.moveTo(-14, 34);
+  ctx.lineTo(14, 34);
+  ctx.lineTo(9, 118);
+  ctx.lineTo(0, 142);
+  ctx.lineTo(-9, 118);
   ctx.closePath();
   ctx.fillStyle = '#dfe6e9';
   ctx.fill();
